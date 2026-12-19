@@ -65,9 +65,9 @@ const audio = (() => {
     if (!ctx) return;
     if (name === 'click') tone(620,.055,'sine',.045,820);
     else if (name === 'ghost') tone(260,.24,'triangle',.055,390);
-    else if (name === 'pour') { tone(520,.12,'sine',.05,390); tone(680,.1,'sine',.035,520,.0, .08); }
+    else if (name === 'pour') { tone(520,.12,'sine',.05,390); tone(680,.1,'sine',.035,520,sfxBus,.08); }
     else if (name === 'correct') { [523,659,784].forEach((f,i)=>tone(f,.14,'sine',.085,null,sfxBus,i*.075)); }
-    else if (name === 'wrong') { tone(210,.18,'sawtooth',.075,115); tone(145,.2,'triangle',.05,90,.0,.08); }
+    else if (name === 'wrong') { tone(210,.18,'sawtooth',.075,115); tone(145,.2,'triangle',.05,90,sfxBus,.08); }
     else if (name === 'life') { tone(160,.24,'triangle',.09,75); }
     else if (name === 'gold') { [660,784,988,1175].forEach((f,i)=>tone(f,.2,'sine',.08,null,sfxBus,i*.07)); }
     else if (name === 'shoo') { tone(520,.18,'triangle',.07,170); }
