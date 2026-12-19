@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Ghost Chai</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="stage">
+  <canvas id="c"></canvas>
+  <div id="hud">
+    <div><small>score</small><b id="score">0</b></div>
+    <div id="combo"></div>
+    <div id="lives">❤️❤️❤️</div>
+  </div>
+  <div id="coach" class="hide"></div>
+  <button id="skip" class="hide">✖ Trial band karo</button>
+  <div id="ov">
+    <div id="mainView" class="view">
+      <h1 id="title">Ghost<br>Chai ☕</h1>
+      <p id="msg">Raat ke chaiwale ho tum! Bhoot ke pet ka color dekho aur wahi chai pilao.</p>
+      <button id="go" class="big">▶ Play</button>
+      <button id="howBtn" class="alt">📖 How to play</button>
+      <button id="modeBtn" class="alt">🎯 Mode</button>
+    </div>
+    <div id="modeView" class="view hide">
+      <h2>Mode chuno</h2>
+      <div id="modeList"></div>
+      <button id="backBtn" class="alt">⬅ Wapas</button>
+    </div>
+  </div>
+</div>
+<div id="controls">
+  <button class="chai" data-i="0" style="--c:#ff9f1c">☕<span>Adrak</span></button>
+  <button class="chai" data-i="1" style="--c:#2ec27e">☕<span>Elaichi</span></button>
+  <button class="chai" data-i="2" style="--c:#b05cff">☕<span>Masala</span></button>
+  <button id="shoo">🧹<span>Shoo!</span></button>
+</div>
+<script src="game.js"></script>
+</body>
+</html>
