@@ -1,0 +1,8 @@
+[{
+  "relation": ["delegate_permission/common.handle_all_urls"],
+  "target": {
+    "namespace": "android_app",
+    "package_name": "app.vercel.ghost_chais.twa",
+    "sha256_cert_fingerprints": ["67:2A:49:10:4F:09:50:79:C9:73:BB:95:2D:8A:3C:74:39:09:99:81:B7:87:E9:D5:8D:32:6C:30:41:FA:E7:B0"]
+  }
+}]
