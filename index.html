@@ -4,6 +4,10 @@
 <meta charset="utf-8">
 <title>Ghost Chai</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#14102e">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -13,11 +17,6 @@
     <div><small>score</small><b id="score">0</b></div>
     <div id="combo"></div>
     <div id="lives">❤️❤️❤️</div>
-  </div>
-  <div id="audioTools" aria-label="Audio settings">
-    <button id="soundBtn" type="button" aria-label="Toggle sound effects" title="Sound effects">🔊</button>
-    <button id="musicBtn" type="button" aria-label="Toggle background music" title="Background music">🎵</button>
-    <input id="volume" type="range" min="0" max="100" value="45" aria-label="Volume">
   </div>
   <div id="coach" class="hide"></div>
   <button id="skip" class="hide">✖ Trial band karo</button>
@@ -43,5 +42,6 @@
   <button id="shoo">🧹<span>Shoo!</span></button>
 </div>
 <script src="game.js"></script>
+<script>if('serviceWorker' in navigator){addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))}</script>
 </body>
 </html>

@@ -23,104 +23,6 @@ const STEPS = [
 const FREE_TXT = 'Free practice! Sab type ke bhoot aayenge. Is trial mein lives nahi katti. Time khatam hone tak khelo.';
 const INTRO = 'Raat ke chaiwale ho tum! Bhoot ke pet ka color dekho aur wahi chai pilao.';
 
-// Lightweight, original sound effects and ambient music generated with Web Audio.
-const audio = (() => {
-  let ctx = null, master = null, sfxBus = null, musicBus = null;
-  let musicNodes = [], musicTimer = null, noteIndex = 0;
-  let soundOn = true, musicOn = true, volume = .45;
-  try {
-    soundOn = localStorage.getItem('ghostchai-sound') !== 'off';
-    musicOn = localStorage.getItem('ghostchai-music') !== 'off';
-    const savedVolume = localStorage.getItem('ghostchai-volume');
-    if (savedVolume !== null) volume = Math.max(0, Math.min(1, +savedVolume));
-  } catch (e) {}
-
-  function init() {
-    if (ctx) return true;
-    const AudioContext = window.AudioContext || window.webkitAudioContext;
-    if (!AudioContext) return false;
-    ctx = new AudioContext();
-    master = ctx.createGain(); master.gain.value = volume; master.connect(ctx.destination);
-    sfxBus = ctx.createGain(); sfxBus.gain.value = soundOn ? 1 : 0; sfxBus.connect(master);
-    musicBus = ctx.createGain(); musicBus.gain.value = musicOn ? .22 : 0; musicBus.connect(master);
-    return true;
-  }
-  function unlock() {
-    if (!init()) return;
-    if (ctx.state === 'suspended') ctx.resume().catch(() => {});
-  }
-  function tone(freq, duration, type='sine', level=.12, endFreq=null, bus=sfxBus, delay=0) {
-    if (!ctx || !bus) return;
-    const t = ctx.currentTime + delay, osc = ctx.createOscillator(), gain = ctx.createGain();
-    osc.type = type; osc.frequency.setValueAtTime(freq, t);
-    if (endFreq) osc.frequency.exponentialRampToValueAtTime(Math.max(1,endFreq), t + duration);
-    gain.gain.setValueAtTime(.0001, t);
-    gain.gain.exponentialRampToValueAtTime(Math.max(.0002,level), t + .015);
-    gain.gain.exponentialRampToValueAtTime(.0001, t + duration);
-    osc.connect(gain); gain.connect(bus); osc.start(t); osc.stop(t + duration + .03);
-  }
-  function sfx(name) {
-    if (!soundOn) return;
-    unlock();
-    if (!ctx) return;
-    if (name === 'click') tone(620,.055,'sine',.045,820);
-    else if (name === 'ghost') tone(260,.24,'triangle',.055,390);
-    else if (name === 'pour') { tone(520,.12,'sine',.05,390); tone(680,.1,'sine',.035,520,sfxBus,.08); }
-    else if (name === 'correct') { [523,659,784].forEach((f,i)=>tone(f,.14,'sine',.085,null,sfxBus,i*.075)); }
-    else if (name === 'wrong') { tone(210,.18,'sawtooth',.075,115); tone(145,.2,'triangle',.05,90,sfxBus,.08); }
-    else if (name === 'life') { tone(160,.24,'triangle',.09,75); }
-    else if (name === 'gold') { [660,784,988,1175].forEach((f,i)=>tone(f,.2,'sine',.08,null,sfxBus,i*.07)); }
-    else if (name === 'shoo') { tone(520,.18,'triangle',.07,170); }
-    else if (name === 'start') { [392,523,659].forEach((f,i)=>tone(f,.16,'sine',.07,null,sfxBus,i*.09)); }
-    else if (name === 'win') { [523,659,784,1047].forEach((f,i)=>tone(f,.22,'sine',.08,null,sfxBus,i*.11)); }
-    else if (name === 'gameover') { [440,349,262,196].forEach((f,i)=>tone(f,.28,'triangle',.075,f*.72,sfxBus,i*.17)); }
-  }
-  function stopMusic() {
-    if (musicTimer) { clearInterval(musicTimer); musicTimer = null; }
-    musicNodes.forEach(n => { try { n.stop(); } catch(e) {} });
-    musicNodes = [];
-  }
-  function startMusic() {
-    if (!musicOn || !init()) return;
-    unlock(); stopMusic();
-    const drone = (freq, vol) => {
-      const o=ctx.createOscillator(), g=ctx.createGain();
-      o.type='sine'; o.frequency.value=freq; g.gain.value=vol;
-      o.connect(g); g.connect(musicBus); o.start(); musicNodes.push(o);
-    };
-    drone(110,.12); drone(164.81,.065);
-    const melody=[220,261.63,293.66,261.63,196,220,174.61,196];
-    musicTimer=setInterval(() => {
-      if (!ctx || !musicOn || ctx.state !== 'running') return;
-      tone(melody[noteIndex % melody.length],.42,'sine',.045,null,musicBus);
-      noteIndex++;
-    },520);
-  }
-  function setSound(on) {
-    soundOn=on; if (sfxBus) sfxBus.gain.setTargetAtTime(on?1:0,ctx.currentTime,.03);
-    try { localStorage.setItem('ghostchai-sound',on?'on':'off'); } catch(e) {}
-  }
-  function setMusic(on) {
-    musicOn=on;
-    if (musicBus && ctx) musicBus.gain.setTargetAtTime(on?.22:0,ctx.currentTime,.08);
-    try { localStorage.setItem('ghostchai-music',on?'on':'off'); } catch(e) {}
-    if (on) startMusic(); else stopMusic();
-  }
-  function setVolume(v) {
-    volume=Math.max(0,Math.min(1,v));
-    if (master && ctx) master.gain.setTargetAtTime(volume,ctx.currentTime,.04);
-    try { localStorage.setItem('ghostchai-volume',String(volume)); } catch(e) {}
-  }
-  function refreshButtons() {
-    const sb=document.getElementById('soundBtn'), mb=document.getElementById('musicBtn'), vol=document.getElementById('volume');
-    if (sb) { sb.textContent=soundOn?'🔊':'🔇'; sb.classList.toggle('audio-off',!soundOn); sb.setAttribute('aria-pressed',String(soundOn)); }
-    if (mb) { mb.textContent=musicOn?'🎵':'🎵̸'; mb.classList.toggle('audio-off',!musicOn); mb.setAttribute('aria-pressed',String(musicOn)); }
-    if (vol) vol.value=Math.round(volume*100);
-  }
-  return {unlock,sfx,startMusic,setSound,setMusic,setVolume,refreshButtons,get soundOn(){return soundOn;},get musicOn(){return musicOn;}};
-})();
-
-
 let S = 1, ox = 0, oy = 0, dpr = 1;
 function resize() {
   dpr = Math.min(devicePixelRatio || 1, 2);
@@ -155,7 +57,6 @@ function setHints(t) {
   (t.angry ? $('shoo') : document.querySelector('.chai[data-i="' + t.c + '"]')).classList.add('hint');
 }
 function begin(isTut) {
-  audio.unlock(); audio.sfx('start'); if (audio.musicOn) audio.startMusic();
   ghosts = []; parts = []; pops = [];
   score = 0; combo = 0; time = 0; shake = 0; flash = 0; spawnT = .5;
   tut = isTut ? { i: -1, t: 120, q: [], pend: 0, wait: .6, qt: 0, free: false, fs: 0 } : null;
@@ -173,7 +74,6 @@ function showMain(title, msg, goTxt) {
 }
 function endTut() {
   if (!tut) return;
-  audio.sfx('win');
   tut = null; state = 'over'; ghosts = []; setHints(null);
   $('coach').classList.add('hide'); $('skip').classList.add('hide');
   hud(); showMain('Trial<br>khatam! 🎓', 'Ab tum ready ho. Mode chuno aur Play dabao!', '▶ Play');
@@ -185,7 +85,6 @@ function buildModes() {
     b.className = 'mode' + (i === modeI ? ' sel' : '');
     b.innerHTML = '<b>' + m.emoji + ' ' + m.name + '</b><small>' + m.d + '</small>';
     b.onclick = () => {
-      audio.sfx('click');
       modeI = i; try { localStorage.setItem('ghostchai-mode', i); } catch (e) {}
       loadBest(); showMain('Ghost<br>Chai ☕', m.name + ' mode set! Best: ' + best + '. Play dabao!', '▶ Play');
     };
@@ -193,7 +92,6 @@ function buildModes() {
   });
 }
 function over() {
-  audio.sfx('gameover');
   state = 'over'; setHints(null);
   let msg = 'Score: ' + score + ' | Best (' + M().name + '): ' + best;
   if (score > best) { best = score; try { localStorage.setItem('ghostchai-best-' + M().id, best); } catch (e) {} msg = 'Naya record: ' + score + ' points! 🎉'; }
@@ -205,7 +103,6 @@ function mk(o) {
   g.x = g.bx; ghosts.push(g); return g;
 }
 function spawn() {
-  audio.sfx('ghost');
   const r = Math.random(), o = {};
   if (time > M().angry && r < .14) o.angry = 1;
   else if (lives < maxLives && r < .22) o.gold = 1;
@@ -241,15 +138,13 @@ function burst(x, y, col, n) {
   for (let i = 0; i < n; i++) parts.push({ x, y, vx: rnd(-140, 140), vy: rnd(-170, 60), l: rnd(.4, .8), c: col });
 }
 function hurt() {
-  audio.sfx('wrong');
   combo = 0; flash = .2; shake = tut ? 5 : 12; hud();
   if (tut) return;
-  lives--; audio.sfx('life'); hud(); shake = 12; flash = .25;
+  lives--; hud(); shake = 12; flash = .25;
   try { navigator.vibrate && navigator.vibrate(50); } catch (e) {}
   if (lives <= 0) over();
 }
 function happy(g, pts) {
-  audio.sfx(g.gold ? 'gold' : 'correct');
   g.st = 'happy'; g.t = 0; combo++;
   const gain = Math.round(pts * mult() * (tut ? 1 : M().score)); score += gain;
   if (g.gold) { lives = maxLives; pop('Lives full! 💛', g.x, g.y - 30, '#ffd166'); }
@@ -259,32 +154,26 @@ function happy(g, pts) {
   hud();
 }
 function serve(i) {
-  audio.unlock();
   if (state !== 'play') return;
   const g = target(); if (!g) return;
   if (!g.angry && g.c === i) happy(g, g.gold ? 30 : 10);
   else { pop(g.angry ? 'Ye gussa hai! 🧹' : 'Galat chai!', g.x, g.y - 20, '#ff5d5d'); hurt(); }
 }
 function shoo() {
-  audio.unlock(); audio.sfx('shoo');
   if (state !== 'play') return;
   const g = target(); if (!g) return;
   if (g.angry) happy(g, 15);
   else { pop('Dost tha! 😢', g.x, g.y - 20, '#ff5d5d'); hurt(); }
 }
 
-document.querySelectorAll('.chai').forEach(b => b.addEventListener('pointerdown', e => { e.preventDefault(); audio.unlock(); audio.sfx('pour'); serve(+b.dataset.i); }));
-$('shoo').addEventListener('pointerdown', e => { e.preventDefault(); audio.unlock(); shoo(); });
-$('go').addEventListener('click', () => { audio.unlock(); start(); });
-$('howBtn').addEventListener('click', () => { audio.unlock(); audio.sfx('click'); begin(true); });
-$('skip').addEventListener('click', () => { audio.sfx('click'); endTut(); });
-$('modeBtn').addEventListener('click', () => { audio.sfx('click'); buildModes(); $('mainView').classList.add('hide'); $('modeView').classList.remove('hide'); });
-$('backBtn').addEventListener('click', () => { audio.sfx('click'); showMain('Ghost<br>Chai ☕', INTRO, '▶ Play'); });
+document.querySelectorAll('.chai').forEach(b => b.addEventListener('pointerdown', e => { e.preventDefault(); serve(+b.dataset.i); }));
+$('shoo').addEventListener('pointerdown', e => { e.preventDefault(); shoo(); });
+$('go').addEventListener('click', start);
+$('howBtn').addEventListener('click', () => begin(true));
+$('skip').addEventListener('click', endTut);
+$('modeBtn').addEventListener('click', () => { buildModes(); $('mainView').classList.add('hide'); $('modeView').classList.remove('hide'); });
+$('backBtn').addEventListener('click', () => showMain('Ghost<br>Chai ☕', INTRO, '▶ Play'));
 showMain('Ghost<br>Chai ☕', INTRO, '▶ Play');
-audio.refreshButtons();
-$('soundBtn').addEventListener('click', () => { audio.unlock(); audio.setSound(!audio.soundOn); audio.refreshButtons(); audio.sfx('click'); });
-$('musicBtn').addEventListener('click', () => { audio.unlock(); audio.setMusic(!audio.musicOn); audio.refreshButtons(); audio.sfx('click'); });
-$('volume').addEventListener('input', e => audio.setVolume(+e.target.value / 100));
 addEventListener('keydown', e => {
   if (e.key === '1') serve(0); else if (e.key === '2') serve(1); else if (e.key === '3') serve(2);
   else if (e.key === '4' || e.key === 's' || e.key === 'S') shoo();
